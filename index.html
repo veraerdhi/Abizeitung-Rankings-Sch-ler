@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Abi-Ranking 2025/26</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>.hide{display:none} .scrollbox{max-height:240px;overflow:auto} .student-label{cursor:pointer}</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-3xl mx-auto p-4">
+    <header class="text-center mb-6">
+      <h1 class="text-3xl font-bold">Willkommen zum Abi-Ranking 2025/26</h1>
+      <p class="text-gray-600 mt-2">Stimme anonym für eure Mitschüler ab. Pro Kategorie kannst du bis zu <strong>3</strong> Personen wählen.</p>
+      <div class="mt-4 flex justify-center gap-3">
+        <button id="startBtn" class="px-4 py-2 bg-blue-600 text-white rounded">Jetzt starten</button>
+        <button id="resultsBtn" class="px-4 py-2 bg-gray-200 rounded">Ergebnisse (passwortgeschützt)</button>
+      </div>
+    </header>
+
+    <main id="mainContent" class="hidden">
+      <section id="surveyArea" class="space-y-6"></section>
+
+      <div class="mt-6 flex gap-3">
+        <button id="submitBtn" class="px-4 py-2 bg-green-600 text-white rounded">Abstimmen (anonym)</button>
+        <button id="resetChoices" class="px-4 py-2 bg-gray-200 rounded">Zurücksetzen</button>
+        <button id="homeBtn" class="ml-auto px-3 py-2 text-sm text-gray-600">Zur Startseite</button>
+      </div>
+    </main>
+
+    <div id="thanks" class="hidden mt-6 p-4 bg-white rounded shadow text-center">
+      <p class="font-medium">Danke — deine Stimme wurde anonym gespeichert.</p>
+      <p class="text-sm text-gray-500 mt-2">Du kannst die Seite jetzt schließen oder weitere Abstimmungen durchführen.</p>
+      <div class="mt-3"><button id="thanksBack" class="px-3 py-1 bg-blue-600 text-white rounded">Zurück zur Umfrage</button></div>
+    </div>
+
+    <div id="adminModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-start justify-center p-6 overflow-auto z-50">
+      <div class="bg-white rounded max-w-3xl w-full p-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-semibold">Ergebnisse (passwortgeschützt)</h2>
+          <div class="flex gap-2">
+            <button id="exportCsv" class="px-3 py-1 bg-indigo-600 text-white rounded">CSV herunterladen</button>
+            <button id="clearVotes" class="px-3 py-1 bg-red-600 text-white rounded">Alle Stimmen löschen</button>
+            <button id="closeAdmin" class="px-3 py-1 bg-gray-200 rounded">Schließen</button>
+          </div>
+        </div>
+        <p id="totalVotes" class="text-sm text-gray-500 mt-2"></p>
+        <div id="resultsContainer" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </div>
+
+    <footer class="mt-10 text-xs text-gray-500 text-center"><p>Die Abstimmung ist anonym. Ergebnisse sind passwortgeschützt.</p></footer>
+  </div>
+
+<script>
+
+const QUESTIONS = ["die meisten Fehlstunden", "Wird definitiv mal berühmt", "Sunny Boy/Sunny Girl der Stufe", "Fashion – immer top gestylt", "Wird später mal Bundeskanzler/in", "Meister/in der Referate", "Hoffnungslose/r Tagträumer/in", "Klassenphilosoph/in / tiefgründiger Denker", "Zukünftige/r Millionär/in", "Drama Queen/King", "Klassenkomiker/in", "Organisationsgenie – immer alles im Griff", "Wandelndes Lexikon", "Weint bei 13 Notenpunkten", "Hat eine kriminelle Zukunft", "Größte/r Schleimer/in", "Schaut öfter den Spiegel, als in ein Schulbuch", "Landet später auf der Titelseite der Bild", "Unpünktlichkeitexperte/in", "Landet bei McDonald’s hinterm Tresen", "Traum Schwiegersohn/-tochter", "Lebt in seinem/-ihrem Film", "ChatGBT Soldat", "Macht später bei einer Reality TV Show mit", "Höchste Bildschirmzeit", "Lebt nur für die Schule", "Zockt immer im Unterricht", "Immer am Side questen / nie dort wo er/sie eigentlich sein sollte", "Macht Erklär Bär, weil Lehrer nicht erklären kann", "Größte/r Spicker/in", "Lehrerliebling", "Schläft im Unterricht immer ein", "Lange Rede, gar kein Sinn", "Braucht ständig Koffein", "Überlebt nur mit Kaugummi im Mund", "Größte/r Herzensbrecher/in", "Würde für Geld alles tun", "Krasseste Brotdose", "Hat die falschen LKs gewählt", "Etwas zu gesundes Selbstbewusstsein", "Face Card nicht von dieser Welt", "Könnte als Parfümflasche durchgehen", "Laufendes Meme"];
+const STUDENTS = ["Ali Mohamed", "Kathrin", "Krzysztof", "Madelaine B", "Lara B", "Urs", "Michelle", "Nico", "Leoni C", "Polina", "Selimhan", "Lucy", "Melina", "Madeleine D", "Philip D", "Benjamin", "Emanuel", "Lea", "Steven", "Noah", "Eva", "Berk", "Jan", "Meris", "Louis", "Arne", "Susanne", "Niklas H", "Lilli", "Dylan", "Lara I", "Eleni", "Mykyta", "Adam", "Nesrin", "Philip K", "Yuliia", "Maximilian", "Lena", "Carolin", "Julian", "Ellen", "Kim", "Tamara", "Jonas", "Meiko", "Leonie O", "Magalie", "Nerina", "Diana", "Ben", "Ersa", "Moritz", "Jolina", "Paul", "Finn", "Malu", "Lukas", "Mia", "Niklas S", "Leni", "Emelie", "Henri", "Romy", "Anna", "Dustin", "David", "Ali S", "Frieder", "Liv", "Nikolai", "Michael", "Lara W", "Hüda"];
+const MAX_SELECTIONS = 3;
+const STORAGE_KEY = 'abi_votes_v1';
+const ADMIN_PASSWORD = 'abi2025';
+
+const FIREBASE_DB_URL = 'https://abi-rankings-26-default-rtdb.firebaseio.com'.replace(/\/$/,'');
+
+
+function loadVotesLocal(){ try{const r=localStorage.getItem(STORAGE_KEY); return r?JSON.parse(r):[];}catch(e){return[];} }
+function saveVotesLocal(v){ localStorage.setItem(STORAGE_KEY, JSON.stringify(v)); }
+
+const startBtn = document.getElementById('startBtn');
+const resultsBtn = document.getElementById('resultsBtn');
+const mainContent = document.getElementById('mainContent');
+const surveyArea = document.getElementById('surveyArea');
+const submitBtn = document.getElementById('submitBtn');
+const resetChoices = document.getElementById('resetChoices');
+const homeBtn = document.getElementById('homeBtn');
+const thanks = document.getElementById('thanks');
+const thanksBack = document.getElementById('thanksBack');
+const adminModal = document.getElementById('adminModal');
+const closeAdmin = document.getElementById('closeAdmin');
+const resultsContainer = document.getElementById('resultsContainer');
+const totalVotes = document.getElementById('totalVotes');
+const exportCsv = document.getElementById('exportCsv');
+const clearVotesBtn = document.getElementById('clearVotes');
+
+function buildSurvey(){
+  surveyArea.innerHTML='';
+  QUESTIONS.forEach((q, qi) => {
+    const card = document.createElement('section');
+    card.className='bg-white p-4 rounded shadow';
+    const header = document.createElement('div');
+    header.className='flex items-center justify-between';
+    header.innerHTML = '<strong>' + (qi+1) + '. ' + q + '</strong><small class="text-gray-500">0/' + MAX_SELECTIONS + ' gewählt</small>';
+    card.appendChild(header);
+    const search = document.createElement('input');
+    search.placeholder='Namen filtern';
+    search.className='w-full border rounded p-2 mb-2';
+    card.appendChild(search);
+    const grid = document.createElement('div');
+    grid.className='grid grid-cols-1 sm:grid-cols-2 gap-2 scrollbox';
+    STUDENTS.forEach(student => {
+      const id = 'q' + qi + '_' + student.replace(/\s+/g,'_').replace(/[^a-zA-Z0-9_\-]/g,'');
+      const label = document.createElement('label');
+      label.className='flex items-center gap-2 p-2 rounded border bg-white student-label';
+      label.htmlFor = id;
+      const chk = document.createElement('input');
+      chk.type='checkbox'; chk.id=id; chk.dataset.q=qi; chk.dataset.name=student; chk.addEventListener('change', onCheckChange);
+      const span = document.createElement('span'); span.textContent=student; span.className='truncate';
+      label.appendChild(chk); label.appendChild(span); grid.appendChild(label);
+    });
+    card.appendChild(grid);
+    surveyArea.appendChild(card);
+    search.addEventListener('input', (e)=>{ const val=e.target.value.toLowerCase().trim(); Array.from(grid.children).forEach(lbl=>{ const text=lbl.innerText.toLowerCase(); lbl.style.display = val==='' || text.includes(val) ? 'flex' : 'none'; }); });
+  });
+}
+
+function onCheckChange(e){
+  const chk=e.target; const qi=chk.dataset.q;
+  const box=document.querySelectorAll('input[type="checkbox"][data-q="'+qi+'"]');
+  const checked=Array.from(box).filter(x=>x.checked);
+  const section=chk.closest('section'); const counter=section.querySelector('small');
+  counter.textContent = checked.length + '/' + MAX_SELECTIONS + ' gewählt';
+  if(checked.length>=MAX_SELECTIONS){ box.forEach(x=>{ if(!x.checked) x.disabled=true; }); } else { box.forEach(x=> x.disabled=false); }
+}
+
+function collectAnswers(){
+  const answers={};
+  QUESTIONS.forEach((q, qi)=>{
+    const box=document.querySelectorAll('input[type="checkbox"][data-q="'+qi+'"]');
+    const picked=Array.from(box).filter(x=>x.checked).map(x=>x.dataset.name);
+    if(picked.length) answers[qi]=picked;
+  });
+  return answers;
+}
+
+async function postVoteToFirebase(payload){
+  try{
+    const res = await fetch(FIREBASE_DB_URL + '/votes.json', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('Network response not ok');
+    return true;
+  }catch(e){
+    console.error('Failed to post vote', e);
+    return false;
+  }
+}
+
+async function fetchVotesFromFirebase(){
+  try{
+    const res = await fetch(FIREBASE_DB_URL + '/votes.json');
+    if(!res.ok) throw new Error('Network response not ok');
+    const data = await res.json();
+    if(!data) return [];
+    return Object.values(data);
+  }catch(e){
+    console.error('Failed to fetch votes', e);
+    throw e;
+  }
+}
+
+startBtn.addEventListener('click', ()=>{ mainContent.classList.remove('hidden'); window.scrollTo({top:0, behavior:'smooth'}); });
+homeBtn.addEventListener('click', ()=>{ mainContent.classList.add('hidden'); thanks.classList.add('hidden'); window.scrollTo({top:0, behavior:'smooth'}); });
+
+submitBtn.addEventListener('click', async ()=>{
+  const answers = collectAnswers();
+  if(Object.keys(answers).length === 0){ alert('Bitte wähle mindestens eine Person in einer Kategorie aus.'); return; }
+  const payload = { ts: Date.now(), answers };
+  const ok = await postVoteToFirebase(payload);
+  if(!ok){ const v = loadVotesLocal(); v.push(payload); saveVotesLocal(v); alert('Netzwerk fehlgeschlagen — Stimme lokal gespeichert.'); }
+  mainContent.classList.add('hidden'); thanks.classList.remove('hidden');
+});
+
+thanksBack.addEventListener('click', ()=>{ thanks.classList.add('hidden'); mainContent.classList.remove('hidden'); });
+
+resetChoices.addEventListener('click', ()=>{ document.querySelectorAll('input[type="checkbox"]').forEach(c=>{ c.checked=false; c.disabled=false; }); document.querySelectorAll('section small').forEach(s=>{ s.textContent = '0/' + MAX_SELECTIONS + ' gewählt'; }); });
+
+resultsBtn.addEventListener('click', async ()=>{
+  const pw = prompt('Bitte Admin-Passwort eingeben, um die Ergebnisse zu sehen:');
+  if(pw === ADMIN_PASSWORD){
+    try{
+      const votes = await fetchVotesFromFirebase();
+      showResultsFromArray(votes);
+      adminModal.classList.remove('hidden');
+    }catch(e){
+      alert('Fehler beim Zugriff auf die Daten. Bitte prüfe die Firebase-Datenbank-Regeln (müssen Lesezugriff erlauben).');
+    }
+  } else if(pw !== null){ alert('Falsches Passwort.'); }
+});
+
+closeAdmin.addEventListener('click', ()=>{ adminModal.classList.add('hidden'); });
+
+function aggregateArray(arr){
+  const agg = QUESTIONS.map(()=> ({}));
+  arr.forEach(v=>{
+    const a = v.answers || {};
+    QUESTIONS.forEach((q, qi)=>{
+      const sel = a[qi] || [];
+      sel.forEach(name=> { agg[qi][name] = (agg[qi][name] || 0) + 1; });
+    });
+  });
+  return agg.map(obj => Object.entries(obj).sort((a,b)=> b[1]-a[1]));
+}
+
+function showResultsFromArray(arr){
+  const agg = aggregateArray(arr);
+  resultsContainer.innerHTML='';
+  agg.forEach((arr,i)=>{
+    const card=document.createElement('div'); card.className='p-3 border rounded bg-white';
+    const h=document.createElement('h3'); h.className='font-medium'; h.textContent = (i+1) + '. ' + QUESTIONS[i]; card.appendChild(h);
+    if(arr.length===0){ const p=document.createElement('p'); p.className='text-sm text-gray-500 mt-2'; p.textContent='Noch keine Stimmen.'; card.appendChild(p); }
+    else{ const ol=document.createElement('ol'); ol.className='mt-2 list-decimal list-inside'; arr.slice(0,10).forEach(([name,count])=>{ const li=document.createElement('li'); li.className='flex justify-between'; li.innerHTML = '<span>' + name + '</span><span class="text-sm text-gray-600">' + count + '</span>'; ol.appendChild(li); }); card.appendChild(ol); }
+    resultsContainer.appendChild(card);
+  });
+  totalVotes.textContent = 'Insgesamt abgegebene Stimmen: ' + arr.length;
+}
+
+exportCsv.addEventListener('click', async ()=>{
+  try{
+    const votes = await fetchVotesFromFirebase();
+    const agg = aggregateArray(votes);
+    const lines = ['Kategorie;Platz;Name;Stimmen'];
+    agg.forEach((arr,i)=>{ arr.slice(0,10).forEach((entry, idx)=>{ lines.push('"' + QUESTIONS[i].replace(/"/g,'""') + '";' + (idx+1) + ';"' + entry[0].replace(/"/g,'""') + '";' + entry[1]); }); });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='abi_rankings.csv'; a.click(); URL.revokeObjectURL(url);
+  }catch(e){ alert('Fehler beim Exportieren. Prüfe Lesezugriff in Firebase.'); }
+});
+
+clearVotesBtn.addEventListener('click', async ()=>{
+  if(!confirm('Alle Stimmen wirklich löschen?')) return;
+  try{
+    const res = await fetch(FIREBASE_DB_URL + '/votes.json', { method: 'DELETE' });
+    if(!res.ok) throw new Error('delete failed'); alert('Stimmen wurden gelöscht.'); showResultsFromArray([]);
+  }catch(e){
+    alert('Löschen fehlgeschlagen. Prüfe Berechtigungen in Firebase.'); console.error(e);
+  }
+});
+
+buildSurvey();
+</script>
+</body>
+</html>
